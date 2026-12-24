@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>テレみゲームアリーナ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+  button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+  body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+
+  :root{
+    --bg:#eef6fb;
+    --bg2:#dceefb;
+    --panel:#ffffff;
+    --panel-border:#bcd9ee;
+    --ink:#0c1a26;
+    --ink-sub:#3d5a73;
+    --accent:#0091d9;
+    --accent-ink:#ffffff;
+    --live:#0a9d5c;
+    --live-bg:#e2f7ec;
+    --soon:#7a8fa3;
+    --soon-bg:#e8eff5;
+    --hero-bg:#071626;
+    --hero-ink:#f2faff;
+    --hero-sub:#9fd8f7;
+    --chip-bg:#ffffff;
+    --chip-on:#071626;
+    --chip-on-ink:#7dd7ff;
+    --shadow:0 2px 10px rgba(7,40,70,.10);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#050d16;
+      --bg2:#081726;
+      --panel:#0b1e30;
+      --panel-border:#1d3d59;
+      --ink:#eef8ff;
+      --ink-sub:#9dbdd6;
+      --accent:#38bdf8;
+      --accent-ink:#04121f;
+      --live:#34d399;
+      --live-bg:#0a2e22;
+      --soon:#8aa5bd;
+      --soon-bg:#122a40;
+      --hero-bg:#030a12;
+      --hero-ink:#f2faff;
+      --hero-sub:#7dd7ff;
+      --chip-bg:#0b1e30;
+      --chip-on:#38bdf8;
+      --chip-on-ink:#04121f;
+      --shadow:0 2px 12px rgba(0,0,0,.45);
+    }
+  }
+  *{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  body{
+    margin:0;
+    background:linear-gradient(180deg, var(--bg) 0%, var(--bg2) 100%);
+    color:var(--ink);
+    font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN",system-ui,sans-serif;
+    line-height:1.6;
+  }
+
+  /* ---------- hero ---------- */
+  .hero{
+    background:var(--hero-bg);
+    color:var(--hero-ink);
+    position:relative;
+    overflow:hidden;
+  }
+  .hero::before{
+    content:"";
+    position:absolute; inset:0;
+    background:
+      repeating-linear-gradient(115deg, transparent 0 34px, rgba(56,189,248,.07) 34px 36px),
+      radial-gradient(560px 220px at 85% -40px, rgba(56,189,248,.28), transparent 70%),
+      radial-gradient(420px 200px at 8% 120%, rgba(56,189,248,.16), transparent 70%);
+    pointer-events:none;
+  }
+  .hero-inner{
+    position:relative;
+    max-width:1080px; margin:0 auto;
+    padding:44px 20px 34px;
+  }
+  .hero-en{
+    font-family:"DotGothic16", monospace;
+    color:var(--hero-sub);
+    font-size:15px; letter-spacing:.35em;
+    margin:0 0 6px;
+  }
+  .hero h1{
+    margin:0;
+    font-size:clamp(34px, 7vw, 58px);
+    font-weight:800; line-height:1.15; letter-spacing:.02em;
+  }
+  .hero h1 .a{ color:#7dd7ff; }
+  .hero p.lead{
+    margin:12px 0 0; color:#cfeafb; font-size:16px; max-width:34em;
+  }
+  .hero-stats{
+    display:flex; flex-wrap:wrap; gap:10px; margin-top:20px;
+  }
+  .stat{
+    border:1px solid rgba(125,215,255,.4);
+    border-radius:10px; padding:8px 14px;
+    font-size:14px; color:#e6f6ff; background:rgba(125,215,255,.08);
+  }
+  .stat b{ font-size:19px; color:#7dd7ff; margin-right:4px; }
+
+  /* ---------- toolbar ---------- */
+  .wrap{ max-width:1080px; margin:0 auto; padding:22px 16px 40px; }
+  .toolbar{
+    display:flex; flex-wrap:wrap; gap:10px; align-items:center;
+    margin-bottom:18px;
+  }
+  .chips{ display:flex; flex-wrap:wrap; gap:8px; }
+  .chip{
+    appearance:none; cursor:pointer;
+    border:1.5px solid var(--panel-border);
+    background:var(--chip-bg); color:var(--ink);
+    border-radius:999px; padding:8px 18px; min-height:40px;
+    font:inherit; font-weight:700; font-size:14px;
+  }
+  .chip[aria-pressed="true"]{
+    background:var(--chip-on); color:var(--chip-on-ink); border-color:var(--chip-on);
+  }
+  .search{ flex:1 1 200px; }
+  .search input{
+    width:100%; min-height:40px;
+    border:1.5px solid var(--panel-border); border-radius:999px;
+    background:var(--panel); color:var(--ink);
+    padding:8px 16px; font:inherit; font-size:15px;
+  }
+  .search input::placeholder{ color:var(--ink-sub); }
+  .count{ font-size:13px; color:var(--ink-sub); margin:0 0 12px; }
+
+  /* ---------- grid / cards ---------- */
+  .grid{
+    display:grid; gap:16px;
+    grid-template-columns:repeat(auto-fill, minmax(230px, 1fr));
+  }
+  @media (max-width:520px){
+    .grid{ grid-template-columns:repeat(2, 1fr); gap:12px; }
+  }
+  @media (max-width:340px){
+    .grid{ grid-template-columns:1fr; }
+  }
+  .card{
+    background:var(--panel);
+    border:1.5px solid var(--panel-border);
+    border-radius:16px; overflow:hidden;
+    box-shadow:var(--shadow);
+    display:flex; flex-direction:column;
+  }
+  .card[hidden]{ display:none; }
+  .card-art{
+    height:104px; position:relative;
+    display:flex; align-items:center; justify-content:center;
+    background:var(--art, #38bdf8);
+  }
+  .card-art svg{ width:58px; height:58px; }
+  .badge{
+    position:absolute; top:10px; right:10px;
+    font-size:12px; font-weight:800; line-height:1;
+    padding:6px 10px; border-radius:999px;
+  }
+  .badge.live{ background:var(--live); color:#fff; }
+  .badge.soon{ background:rgba(4,18,31,.55); color:#dbeeff; }
+  .card-body{ padding:14px 16px 16px; display:flex; flex-direction:column; gap:8px; flex:1; }
+  .card h2{ margin:0; font-size:19px; font-weight:800; line-height:1.3; }
+  .card .desc{ margin:0; font-size:13.5px; color:var(--ink-sub); flex:1; }
+  .tags{ display:flex; flex-wrap:wrap; gap:6px; }
+  .tag{
+    font-size:11.5px; font-weight:700; color:var(--ink-sub);
+    border:1px solid var(--panel-border); border-radius:999px; padding:2px 9px;
+  }
+  .play{
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    min-height:46px; border-radius:11px;
+    background:var(--accent); color:var(--accent-ink);
+    font-weight:800; font-size:15px; text-decoration:none;
+    transition:transform .12s ease, opacity .12s ease;
+  }
+  .play:active{ transform:scale(.98); }
+  .soon-btn{
+    display:flex; align-items:center; justify-content:center;
+    min-height:46px; border-radius:11px;
+    background:var(--soon-bg); color:var(--soon);
+    font-weight:800; font-size:15px;
+  }
+  @media (hover:hover){
+    .play:hover{ opacity:.88; }
+    .card.live-card{ transition:transform .15s ease; }
+    .card.live-card:hover{ transform:translateY(-3px); }
+  }
+  @media (prefers-reduced-motion: reduce){
+    .play, .card.live-card{ transition:none; }
+  }
+  .empty{
+    text-align:center; color:var(--ink-sub); padding:36px 10px; font-weight:700;
+  }
+  .empty[hidden]{ display:none; }
+
+  footer{
+    max-width:1080px; margin:0 auto; padding:0 16px 30px;
+    color:var(--ink-sub); font-size:13px; text-align:center;
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner">
+    <p class="hero-en">TEREMI GAME ARENA</p>
+    <h1>テレみ<span class="a">ゲーム</span>アリーナ</h1>
+    <p class="lead">ブラウザですぐ遊べるボードゲーム・カードゲームの置き場。気になるゲームのカードからそのまま対戦スタート。</p>
+    <div class="hero-stats">
+      <span class="stat"><b>13</b>ゲーム</span>
+      <span class="stat"><b>1</b>プレイ可能</span>
+      <span class="stat"><b>12</b>準備中</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="toolbar">
+    <div class="chips" role="group" aria-label="表示フィルター">
+      <button class="chip" type="button" data-filter="all" aria-pressed="true">すべて</button>
+      <button class="chip" type="button" data-filter="live" aria-pressed="false">プレイ可能</button>
+      <button class="chip" type="button" data-filter="soon" aria-pressed="false">準備中</button>
+    </div>
+    <label class="search">
+      <span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">ゲームを検索</span>
+      <input id="q" type="search" placeholder="ゲーム名でさがす" autocomplete="off">
+    </label>
+  </div>
+
+  <p class="count" id="count" aria-live="polite"></p>
+
+  <div class="grid" id="grid">
+
+    <!-- ボムバスターズ -->
+    <article class="card live-card" data-status="live" data-name="ボムバスターズ ぼむばすたーず bomb busters">
+      <div class="card-art" style="--art:linear-gradient(135deg,#ef4444,#f97316)">
+        <svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><circle cx="28" cy="38" r="17" fill="#1f2937"/><path d="M38 26c2-5 6-8 11-9" stroke="#1f2937" stroke-width="5" stroke-linecap="round"/><path d="M50 10l1.8 4.2L56 16l-4.2 1.8L50 22l-1.8-4.2L24 16l4.2-1.8z" fill="#fde047" transform="translate(0 0) scale(0.9) translate(6 2)"/></svg>
+        <span class="badge live">プレイ可能</span>
+      </div>
+      <div class="card-body">
+        <h2>ボムバスターズ</h2>
+        <p class="desc">コードを読み合って爆弾を解除する協力ゲーム。仲間と息を合わせて全ミッション制覇を目指そう。</p>
+        <div class="tags"><span class="tag">協力</span><span class="tag">推理</span><span class="tag">2〜5人</span></div>
+        <a class="play" href="https://teremivt.github.io/bom/" target="_blank" rel="noopener">▶ 遊ぶ</a>
+      </div>
+    </article>
+
+    <!-- ブロックス -->
+    <article class="card" data-status="soon" data-name="ブロックス ぶろっくす blokus">
+      <div class="card-art" style="--art:linear-gradient(135deg,#2563eb,#38bdf8)">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><g fill="#fff" opacity=".92"><rect x="8" y="8" width="15" height="15" rx="3"/><rect x="25" y="8" width="15" height="15" rx="3" opacity=".65"/><rect x="8" y="25" width="15" height="15" rx="3" opacity=".65"/><rect x="25" y="25" width="15" height="15" rx="3"/><rect x="42" y="25" width="14" height="15" rx="3" opacity=".45"/><rect x="25" y="42" width="15" height="14" rx="3" opacity=".45"/></g></svg>
+        <span class="badge soon">準備中</span>
+      </div>
+      <div class="card-body">
+        <h2>ブロックス</h2>
+        <p class="desc">角と角をつなげてピースを置き切る陣取りパズル。王道型・トライゴン・ポリヘックスのモードで遊べる。</p>
+        <div class="tags"><span class="tag">対戦</span><span class="tag">パズル</span><span class="tag">2〜4人</span></div>
+        <span class="soon-btn">準備中</span>
+      </div>
+    </article>
+
+    <!-- クアルト3D -->
+    <article class="card" data-status="soon" data-name="クアルト3D くあると quarto">
+      <div class="card-art" style="--art:linear-gradient(135deg,#7c3aed,#c084fc)">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8l20 11v22L32 56 12 41V19z" fill="#fff" opacity=".92"/><path d="M32 8v24m0 0L12 19m20 13l20-13" stroke="#7c3aed" stroke-width="3"/></svg>
+        <span class="badge soon">準備中</span>
+      </div>
+      <div class="card-body">
+        <h2>クアルト3D</h2>
+        <p class="desc">相手に渡されたコマを置く2人対戦。共通点のある4つを並べたら「クアルト！」と申告して勝ち。</p>
+        <div class="tags"><span class="tag">対戦</span><span class="tag">アブストラクト</span><span class="tag">2人</span></div>
+        <span class="soon-btn">準備中</span>
+      </div>
+    </article>
+
+    <!-- スシゴーパーティ -->
+    <article class="card" data-status="soon" data-name="スシゴーパーティ すしごー sushi go party">
+      <div class="card-art" style="--art:linear-gradient(135deg,#ec4899,#fb7185)">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="40" rx="22" ry="12" fill="#fff"/><path d="M14 38c4-9 10-13 18-13s14 4 18 13c-5 3-11 4-18 4s-13-1-18-4z" fill="#f43f5e"/><circle cx="26" cy="30" r="2.4" fill="#fff" opacity=".8"/><circle cx="36" cy="28" r="2.4" fill="#fff" opacity=".8"/></svg>
+        <span class="badge soon">準備中</span>
+      </div>
+      <div class="card-body">
+        <h2>スシゴーパーティ</h2>
+        <p class="desc">回ってくる手札からお寿司を1枚取ってドラフト。組み合わせで点数を競うパーティーカードゲーム。</p>
+        <div class="tags"><span class="tag">カード</span><span class="tag">ドラフト</span><span class="tag">2〜8人</span></div>
+        <span class="soon-btn">準備中</span>
+      </div>
+    </article>
+
+    <!-- ito -->
+    <article class="card" data-status="soon" data-name="ito いと">
+      <div class="card-art" style="--art:linear-gradient(135deg,#0d9488,#2dd4bf)">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 44c10-22 16 6 24-8s12-16 20-18" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="10" cy="44" r="5" fill="#fff"/><circle cx="54" cy="18" r="5" fill="#fff"/></svg>
+        <span class="badge soon">準備中</span>
+      </div>
+      <div class="card-body">
+        <h2>ito</h2>
+        <p class="desc">お題に沿って自分の数字の大きさを言葉で表現し、小さい順に出し切る協力ゲーム。価値観のズレが楽しい。</p>
+        <div class="tags"><span class="tag">協力</span><span class="tag">数字</span><span class="tag">2〜10人</span></div>
+        <span class="soon-btn">準備中</span>
+      </div>
+    </article>
+
+    <!-- おばけキャッチ -->
+    <article class="card" data-status="soon" data-name="おばけキャッチ おばけきゃっち geistesblitz">
+      <div class="card-art" style="--art:linear-gradient(135deg,#6366f1,#a5b4fc)">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8c10 0 17 8 17 19v17l-6-5-5.5 5L32 39l-5.5 5L21 39l-6 5V27c0-11 7-19 17-19z" fill="#fff"/><circle cx="26" cy="28" r="3" fill="#3730a3"/><circle cx="38" cy="28" r="3" fill="#3730a3"/></svg>
+        <span class="badge soon">準備中</span>
+      </div>
+      <div class="card-body">
+        <h2>おばけキャッチ</h2>
+        <p class="desc">カードの絵と色を一瞬で見極めて、正しいコマをパッとつかむ反射神経ゲーム。</p>
+        <div class="tags"><span class="tag">反射神経</span><span class="tag">スピード</span><span class="tag">2〜8人</span></div>
+        <span class="soon-btn">準備中</span>
+      </div>
+    </article>
+
+    <!-- 3秒トライ！ -->
+    <article class="card" data-status="soon" data-name="3秒トライ さんびょうとらい">
+      <div class="card-art" style="--art:linear-gradient(135deg,#d97706,#fbbf24)">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="36" r="20" fill="#fff"/><path d="M32 24v12l9 6" stroke="#b45309" stroke-width="5" fill="none" stroke-linecap="round"/><rect x="26" y="8" width="12" height="7" rx="3" fill="#fff"/></svg>
+        <span class="badge soon">準備中</span>
+      </div>
+      <div class="card-body">
+        <h2>3秒トライ！</h2>
+        <p class="desc">お題に3秒以内で答える瞬発力勝負。鉄球が落ちる前に答えきれるか？</p>
+        <div class="tags"><span class="tag">クイズ</span><span class="tag">瞬発力</span></div>
+        <span class="soon-btn">準備中</span>
+      </div>
+    </article>
+
+    <!-- カタン簡易版 -->
+    <article class="card" data-status="soon" data-name="カタン簡易版 かたん catan">
+      <div class="card-art" style="--art:linear-gradient(135deg,#16a34a,#84cc16)">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6l21 12v24L32 58 11 42V18z" fill="#fff" opacity=".92"/><path d="M32 20l10 6v11l-10 6-10-6V26z" fill="#16a34a"/></svg>
+        <span class="badge soon">準備中</span>
+      </div>
+      <div class="card-body">
+        <h2>カタン簡易版</h2>
+        <p class="desc">資源を集めて開拓地を広げる定番ゲームの、初めてでも遊びやすい簡易版。</p>
+        <div class="tags"><span class="tag">開拓</span><span class="tag">交渉</span><span class="tag">3〜4人</span></div>
+        <span class="soon-btn">準備中</span>
+      </div>
+    </article>
+
+    <!-- ジャストワン -->
+    <article class="card" data-status="soon" data-name="ジャストワン じゃすとわん just one">
+      <div class="card-art" style="--art:linear-gradient(135deg,#ea580c,#fb923c)">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="14" width="44" height="36" rx="8" fill="#fff"/><text x="32" y="44" text-anchor="middle" font-size="26" font-weight="800" fill="#ea580c" font-family="sans-serif">1</text></svg>
+        <span class="badge soon">準備中</span>
+      </div>
+      <div class="card-body">
+        <h2>ジャストワン</h2>
+        <p class="desc">ヒントがかぶると消えちゃう協力ワードゲーム。回答者に伝わる言葉を1つだけ書こう。</p>
+        <div class="tags"><span class="tag">協力</span><span class="tag">言葉</span><span class="tag">3〜7人</span></div>
+        <span class="soon-btn">準備中</span>
+      </div>
+    </article>
+
+    <!-- あいうえバトル -->
+    <article class="card" data-status="soon" data-name="あいうえバトル あいうえばとる">
+      <div class="card-art" style="--art:linear-gradient(135deg,#0891b2,#22d3ee)">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><text x="32" y="46" text-anchor="middle" font-size="34" font-weight="800" fill="#fff" font-family="sans-serif">あ</text></svg>
+        <span class="badge soon">準備中</span>
+      </div>
+      <div class="card-body">
+        <h2>あいうえバトル</h2>
+        <p class="desc">ひらがなを奪い合う言葉のバトル。相手の言葉を読み切って文字を集めよう。</p>
+        <div class="tags"><span class="tag">言葉</span><span class="tag">対戦</span></div>
+        <span class="soon-btn">準備中</span>
+      </div>
+    </article>
+
+    <!-- ボブジテン -->
+    <article class="card" data-status="soon" data-name="ボブジテン ぼぶじてん">
+      <div class="card-art" style="--art:linear-gradient(135deg,#4338ca,#818cf8)">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M14 10h22a6 6 0 016 6v38H20a6 6 0 01-6-6z" fill="#fff"/><path d="M42 16h6a4 4 0 014 4v34h-10" fill="#fff" opacity=".55"/><path d="M21 24h14M21 33h14M21 42h9" stroke="#4338ca" stroke-width="3.5" stroke-linecap="round"/></svg>
+        <span class="badge soon">準備中</span>
+      </div>
+      <div class="card-body">
+        <h2>ボブジテン</h2>
+        <p class="desc">カタカナ語をカタカナなしで説明するワードゲーム。言い換えのセンスが試される。</p>
+        <div class="tags"><span class="tag">言葉</span><span class="tag">説明</span></div>
+        <span class="soon-btn">準備中</span>
+      </div>
+    </article>
+
+    <!-- ひらがじゃん -->
+    <article class="card" data-status="soon" data-name="ひらがじゃん ひらがな 麻雀">
+      <div class="card-art" style="--art:linear-gradient(135deg,#be185d,#f472b6)">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="9" y="16" width="20" height="34" rx="5" fill="#fff"/><rect x="35" y="16" width="20" height="34" rx="5" fill="#fff" opacity=".75"/><text x="19" y="42" text-anchor="middle" font-size="17" font-weight="800" fill="#be185d" font-family="sans-serif">ひ</text><text x="45" y="42" text-anchor="middle" font-size="17" font-weight="800" fill="#be185d" font-family="sans-serif">ら</text></svg>
+        <span class="badge soon">準備中</span>
+      </div>
+      <div class="card-body">
+        <h2>ひらがじゃん</h2>
+        <p class="desc">ひらがな牌で言葉を作る麻雀風ゲーム。ツモって並べて、言葉を完成させよう。</p>
+        <div class="tags"><span class="tag">言葉</span><span class="tag">牌</span></div>
+        <span class="soon-btn">準備中</span>
+      </div>
+    </article>
+
+    <!-- ゴッドフィールド -->
+    <article class="card" data-status="soon" data-name="ゴッドフィールド ごっどふぃーるど god field">
+      <div class="card-art" style="--art:linear-gradient(135deg,#a16207,#facc15)">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6l6 14 15 2-11 10 3 15-13-8-13 8 3-15L11 22l15-2z" fill="#fff"/></svg>
+        <span class="badge soon">準備中</span>
+      </div>
+      <div class="card-body">
+        <h2>ゴッドフィールド</h2>
+        <p class="desc">神々のアイテムで戦う運と読み合いのバトルゲーム。奇跡の一手で逆転を狙え。</p>
+        <div class="tags"><span class="tag">バトル</span><span class="tag">カード</span></div>
+        <span class="soon-btn">準備中</span>
+      </div>
+    </article>
+
+  </div>
+
+  <p class="empty" id="empty" hidden>見つからなかったよ　別の言葉でさがしてみて</p>
+</main>
+
+<footer>テレみゲームアリーナ ／ 遊べるゲームは順次追加予定</footer>
+
+<script>
+(function(){
+  var grid = document.getElementById('grid');
+  var cards = Array.prototype.slice.call(grid.querySelectorAll('.card'));
+  var chips = Array.prototype.slice.call(document.querySelectorAll('.chip'));
+  var input = document.getElementById('q');
+  var count = document.getElementById('count');
+  var empty = document.getElementById('empty');
+  var filter = 'all';
+
+  function apply(){
+    var q = (input.value || '').trim().toLowerCase();
+    var shown = 0;
+    cards.forEach(function(card){
+      var okStatus = (filter === 'all') || (card.getAttribute('data-status') === filter);
+      var okQuery = !q || (card.getAttribute('data-name') || '').toLowerCase().indexOf(q) !== -1;
+      var show = okStatus && okQuery;
+      card.hidden = !show;
+      if (show) shown++;
+    });
+    count.textContent = shown + ' 件のゲーム';
+    empty.hidden = shown !== 0;
+  }
+
+  chips.forEach(function(chip){
+    chip.addEventListener('click', function(){
+      filter = chip.getAttribute('data-filter');
+      chips.forEach(function(c){ c.setAttribute('aria-pressed', c === chip ? 'true' : 'false'); });
+      apply();
+    });
+  });
+  input.addEventListener('input', apply);
+  apply();
+})();
+</script>
+</body>
+</html>
