@@ -469,6 +469,27 @@
   var empty = document.getElementById('empty');
   var selected = 'all';
 
+  /* 「▶ 遊ぶ」を押した回数 (この端末のみ) が多い順に並び替える。
+     回数は localStorage にリンクURLをキーにして保存する。 */
+  var COUNT_KEY = 'teremi-arena-play-counts-v1';
+  var counts = {};
+  try { counts = JSON.parse(localStorage.getItem(COUNT_KEY) || '{}') || {}; } catch (e) { counts = {}; }
+  function playCountOf(card){
+    var a = card.querySelector('.play');
+    return (a && counts[a.getAttribute('href')]) || 0;
+  }
+  cards.sort(function(a, b){ return playCountOf(b) - playCountOf(a); });
+  cards.forEach(function(card){ grid.appendChild(card); });
+  cards.forEach(function(card){
+    var a = card.querySelector('.play');
+    if (!a) return;
+    a.addEventListener('click', function(){
+      var k = a.getAttribute('href');
+      counts[k] = (counts[k] || 0) + 1;
+      try { localStorage.setItem(COUNT_KEY, JSON.stringify(counts)); } catch (e) {}
+    });
+  });
+
   function apply(){
     var shown = 0;
     cards.forEach(function(card){
