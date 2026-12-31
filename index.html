@@ -482,24 +482,119 @@
   var empty = document.getElementById('empty');
   var selected = 'all';
 
-  /* 「▶ 遊ぶ」を押した回数 (この端末のみ) が多い順に並び替える。
-     回数は localStorage にリンクURLをキーにして保存する。 */
-  var COUNT_KEY = 'teremi-arena-play-counts-v1';
-  var counts = {};
-  try { counts = JSON.parse(localStorage.getItem(COUNT_KEY) || '{}') || {}; } catch (e) { counts = {}; }
-  function playCountOf(card){
+  /* 並び順は端末に保存する (localStorage にリンクURLの順で保存) */
+  var ORDER_KEY = 'teremi-arena-order-v1';
+  function hrefOf(card){
     var a = card.querySelector('.play');
-    return (a && counts[a.getAttribute('href')]) || 0;
+    return a ? (a.getAttribute('href') || '') : '';
   }
-  cards.sort(function(a, b){ return playCountOf(b) - playCountOf(a); });
-  cards.forEach(function(card){ grid.appendChild(card); });
+  var savedOrder = [];
+  try { savedOrder = JSON.parse(localStorage.getItem(ORDER_KEY) || '[]') || []; } catch (e) { savedOrder = []; }
+  if (savedOrder.length){
+    var posOf = {};
+    savedOrder.forEach(function(h, ix){ posOf[h] = ix; });
+    cards.sort(function(a, b){
+      var pa = (hrefOf(a) in posOf) ? posOf[hrefOf(a)] : 100000;
+      var pb = (hrefOf(b) in posOf) ? posOf[hrefOf(b)] : 100000;
+      return pa - pb;
+    });
+    cards.forEach(function(c){ grid.appendChild(c); });
+  }
+  function saveOrder(){
+    var now = Array.prototype.slice.call(grid.querySelectorAll('.card'));
+    cards = now;
+    try { localStorage.setItem(ORDER_KEY, JSON.stringify(now.map(hrefOf))); } catch (e) {}
+  }
+
+  /* 説明文を掴んでドラッグすると並び替えできる。入れ替えのアニメーションは 0.2 秒。 */
+  function flipAround(dragEl, mutate){
+    var els = Array.prototype.slice.call(grid.querySelectorAll('.card'));
+    var first = new Map();
+    els.forEach(function(el){ first.set(el, el.getBoundingClientRect()); });
+    mutate();
+    els.forEach(function(el){
+      if (el === dragEl || el.hidden) return;
+      var f = first.get(el), l = el.getBoundingClientRect();
+      var dx = f.left - l.left, dy = f.top - l.top;
+      if (dx || dy){
+        el.style.transition = 'none';
+        el.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+        requestAnimationFrame(function(){
+          requestAnimationFrame(function(){
+            el.style.transition = 'transform .2s ease';
+            el.style.transform = '';
+          });
+        });
+      }
+    });
+  }
   cards.forEach(function(card){
-    var a = card.querySelector('.play');
-    if (!a) return;
-    a.addEventListener('click', function(){
-      var k = a.getAttribute('href');
-      counts[k] = (counts[k] || 0) + 1;
-      try { localStorage.setItem(COUNT_KEY, JSON.stringify(counts)); } catch (e) {}
+    var desc = card.querySelector('.desc');
+    if (!desc) return;
+    desc.style.touchAction = 'none';
+    desc.style.cursor = 'grab';
+    desc.addEventListener('pointerdown', function(e){
+      if (e.button !== undefined && e.button !== 0) return;
+      var startX = e.clientX, startY = e.clientY;
+      var rect0 = card.getBoundingClientRect();
+      var dragging = false, lastCand = null, lastBefore = null;
+      function onMove(ev){
+        var dx = ev.clientX - startX, dy = ev.clientY - startY;
+        if (!dragging){
+          if (Math.abs(dx) + Math.abs(dy) < 6) return;
+          dragging = true;
+          card.style.position = 'relative';
+          card.style.zIndex = '60';
+          card.style.transition = 'none';
+          card.style.pointerEvents = 'none';
+          document.body.style.userSelect = 'none';
+        }
+        ev.preventDefault();
+        card.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+        var cx = rect0.left + dx + rect0.width / 2, cy = rect0.top + dy + rect0.height / 2;
+        var el = document.elementFromPoint(cx, cy);
+        var cand = el ? el.closest('.card') : null;
+        if (!cand || cand === card || cand.hidden || cand.parentNode !== grid){ return; }
+        var r = cand.getBoundingClientRect();
+        var ccx = r.left + r.width / 2, ccy = r.top + r.height / 2;
+        var before;
+        if (Math.abs(cy - ccy) < r.height / 2) before = cx < ccx;
+        else before = cy < ccy;
+        if (cand === lastCand && before === lastBefore) return;
+        lastCand = cand; lastBefore = before;
+        flipAround(card, function(){
+          grid.insertBefore(card, before ? cand : cand.nextSibling);
+        });
+      }
+      function onUp(){
+        document.removeEventListener('pointermove', onMove);
+        document.removeEventListener('pointerup', onUp);
+        document.removeEventListener('pointercancel', onUp);
+        document.body.style.userSelect = '';
+        if (!dragging) return;
+        var rNow = card.getBoundingClientRect();
+        card.style.transform = '';
+        var rNat = card.getBoundingClientRect();
+        var dx2 = rNow.left - rNat.left, dy2 = rNow.top - rNat.top;
+        card.style.transition = 'none';
+        card.style.transform = 'translate(' + dx2 + 'px,' + dy2 + 'px)';
+        requestAnimationFrame(function(){
+          requestAnimationFrame(function(){
+            card.style.transition = 'transform .2s ease';
+            card.style.transform = '';
+            setTimeout(function(){
+              card.style.transition = '';
+              card.style.position = '';
+              card.style.zIndex = '';
+              card.style.pointerEvents = '';
+            }, 230);
+          });
+        });
+        saveOrder();
+      }
+      document.addEventListener('pointermove', onMove);
+      document.addEventListener('pointerup', onUp);
+      document.addEventListener('pointercancel', onUp);
     });
   });
 
